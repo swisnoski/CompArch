@@ -34,8 +34,11 @@ and 6 individual registers that store values between different module states.
 `include "mux4.sv"
 
 // and then let's make a processor! 
-module riscv_multi(
-    // input 
+module riscv_multi #(
+    // which program to load into instruction memory 
+    parameter PROGRAM = "rv32i_test"
+)(
+    // input
     input logic CLK,
 
     // outputs 
@@ -208,7 +211,7 @@ module riscv_multi(
     // and lastly, our memory... which I still have a pretty limited idea of how it works. 
     // but I understant the inputs at least! 
     memory #(
-        .IMEM_INIT_FILE_PREFIX("rv32i_test")
+        .IMEM_INIT_FILE_PREFIX(PROGRAM)
     ) mem(
         .clk(CLK),
 

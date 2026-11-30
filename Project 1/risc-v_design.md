@@ -291,3 +291,39 @@ And TADA! We've designed our state machine, have states for each of our instruct
 
 Okay - one more note actually. There is additional information that comes from the instruction itself, and not the state. For example, when using ExecuteR and ExecuteI, the controller sets ALUOp to 10, which means the ALU mode depends on the instruction op/functions. Similarly, ImmSrc is set by the type of instruction, and not by any specific state. Branch also depends on the instructions funct3 and the ALU flags. 
 
+
+## Mapping Memory to LEDs 
+
+So - LED time! We need to write a program to blink the LED in an interesting way. 
+So, we have a specific "LED register" located at 0xFFFFFFFC, which controls the outputs. So when we write to that register, certain LEDs automatically turn on and off. In this way, we can use a simple memory manipulation program to blink the led. 
+
+so the word "leds" is located at FFFFFFFX, and contains 4 bytes (of 8 bits each), or 256 states per byte, perfect for holding 4 leds in one word. 
+
+The leds are assigned below. 
+
+assign led = (pwm_counter < leds[31:24]);   -> 0xFFFFFFFF
+assign red = (pwm_counter < leds[23:16]);   -> 0xFFFFFFFE 
+assign green = (pwm_counter < leds[15:8]);  -> 0xFFFFFFFD 
+assign blue = (pwm_counter < leds[7:0]);    -> 0xFFFFFFFC
+ 
+And they control brightness using a simple pwm module, also contained in memory. 
+
+So some helpful words to write would be: 
+* red	-> 0xFFFF0000  
+* yellow -> 0xFFFFFF00   
+* green -> 0xFF00FF00  
+* cyan-> 0x0000FFFF  
+* blue -> 0x000000FF  
+* magenta -> 0x00FF00FF  
+
+
+
+## Debugging 
+
+Okay... so I make this whole damn processor and I run into trouble. 
+
+I was under the assumption that the memory module would fetch data in a single cycle, such that we could fetch the memory and get the instruction on the same clock edge. However, we first have to REQUEST the memory (feed the memory the address) on clock edge 1, and then get the next instruction FETCH on clock edge 2. We wire the memory to constantly be reporting what instructions is at PC, so when we update PC, it takes an extra cycle for the next instruction to be ready. So this is a problem when we update PC right before FETCH. 
+
+Since our state machine operates on the idea that each state takes one clock edge, this is a big problem. However, it's a relatively easy solution. We just add a debuff REQUEST state to occur before FETCH. Everything that WOULD go to fetch will now go to REQUEST, REQUEST will always go to FETCH, and FETCH will still feed into DECODE. 
+
+Additionally, we have to ever so slightly modify our memread state to recompute the memory address using the ALU, which is fine, since it wasn't being used in that step by anything else. 

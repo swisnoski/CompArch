@@ -65,10 +65,11 @@ module main_fsm(
     localparam JALR = 4'd11;
     localparam LUI = 4'd12;
     localparam AUIPC = 4'd13;
+    localparam REQUEST = 4'd14;
 
     // and then we need to set our current state and our next states 
     // we start out in the fetch state, to fetch the first instruction 
-    logic [3:0] current_state = FETCH;
+    logic [3:0] current_state = REQUEST;
     logic [3:0] next_state;
 
     // and then on every clock edge, we set our state to the next state 
@@ -91,16 +92,17 @@ module main_fsm(
             // again, for most of these, it's actually very straightforward what the next state it 
             FETCH: next_state = DECODE;
             MEMREAD: next_state = MEMWB;
-            MEMWB: next_state = FETCH;
-            MEMWRITE: next_state = FETCH;
+            MEMWB: next_state = REQUEST;
+            MEMWRITE: next_state = REQUEST;
             EXECUTER: next_state = ALUWB;
-            ALUWB: next_state = FETCH;
+            ALUWB: next_state = REQUEST;
             EXECUTEI: next_state = ALUWB;
             JAL: next_state = ALUWB;
-            BRANCH: next_state = FETCH;
+            BRANCH: next_state = REQUEST;
             JALR: next_state = JAL;
             LUI: next_state = ALUWB;
             AUIPC: next_state = ALUWB;
+            REQUEST: next_state = FETCH;
 
             // for decode, we need to depend entirely on the op. Just going off table B.1
             DECODE: begin
@@ -132,7 +134,7 @@ module main_fsm(
                     // (111) -> J-Type, jal
                     7'b1101111: next_state = JAL;
 
-                    default: next_state = FETCH; // shouldn't hit this but need it just in case 
+                    default: next_state = REQUEST; // shouldn't hit this but need it just in case 
                 endcase
             end
 
@@ -145,7 +147,7 @@ module main_fsm(
                     next_state = MEMWRITE;
             end
             
-            default: next_state = FETCH; // again, shouldn't hit this but whatever it's needed 
+            default: next_state = REQUEST; // again, shouldn't hit this but whatever it's needed 
         endcase
     end
 
@@ -187,6 +189,9 @@ module main_fsm(
             end
 
             MEMREAD: begin
+                ALUSrcA = 2'b10;
+                ALUSrcB = 2'b01;
+                ALUOp = 2'b00;
                 ResultSrc = 2'b00;
             end
 
@@ -249,6 +254,12 @@ module main_fsm(
                 ALUSrcA = 2'b01;
                 ALUSrcB = 2'b01;
                 ALUOp = 2'b00;
+            end
+
+            REQUEST: begin
+                // the memory address is constantly reporting the 
+                // instruction at PC, but it just needs to wait a cycle after 
+                // we update PC in order for it to be updated. 
             end
         endcase
     end
