@@ -18,6 +18,11 @@ module mp4_tb;
     initial begin
         $dumpfile("mp4.vcd");
         $dumpvars(0, mp4_tb);
+
+        for (int i = 0; i < 32; i++)
+            $dumpvars(0, u0.processor.register_file.registers[i]);
+
+
         #100000
         $finish;
     end
