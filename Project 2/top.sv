@@ -18,7 +18,7 @@ module top (
 
     // our processor!
     riscv_multi #(
-        .PROGRAM("board_test")
+        .PROGRAM("checkers")
     ) processor(
         .CLK(clk),
         .led(led),
